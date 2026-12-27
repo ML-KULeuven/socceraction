@@ -1,10 +1,46 @@
 import os
 
+import pandas as pd
 import pytest
 from socceraction.data.statsbomb import StatsBombLoader
 from socceraction.spadl import SPADLSchema
 from socceraction.spadl import config as spadl
 from socceraction.spadl import statsbomb as sb
+
+
+@pytest.mark.parametrize("infer_versions", [False, True])
+def test_mixed_fidelity_locations(infer_versions: bool) -> None:
+    # A low-fidelity pass followed by a high-fidelity shot.
+    events = pd.DataFrame(
+        {
+            "game_id": [1, 1],
+            "period_id": [1, 1],
+            "event_id": ["pass", "shot"],
+            "team_id": [1, 1],
+            "player_id": [1, 2],
+            "timestamp": ["00:00:01.000", "00:00:02.000"],
+            "type_name": ["Pass", "Shot"],
+            "location": [[60, 40], [98.2, 35.6]],
+            "extra": [
+                {"pass": {"end_location": [98, 36]}},
+                {"shot": {"end_location": [119.8, 39.2, 1.0]}},
+            ],
+        }
+    )
+    if infer_versions:
+        actions = sb.convert_to_actions(events, 1)
+    else:
+        actions = sb.convert_to_actions(events, 1, xy_fidelity_version=1, shot_fidelity_version=2)
+
+    by_event = actions.set_index("original_event_id")
+    assert by_event.loc["pass", "start_x"] == pytest.approx((60 - 0.5) / 120 * spadl.field_length)
+    assert by_event.loc["pass", "end_x"] == pytest.approx((98 - 0.5) / 120 * spadl.field_length)
+    assert by_event.loc["shot", "start_x"] == pytest.approx(
+        (98.2 - 0.05) / 120 * spadl.field_length
+    )
+    assert by_event.loc["shot", "end_x"] == pytest.approx(
+        (119.8 - 0.05) / 120 * spadl.field_length
+    )
 
 
 class TestSpadlConvertor:
