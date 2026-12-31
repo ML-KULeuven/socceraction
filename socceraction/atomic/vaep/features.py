@@ -203,9 +203,8 @@ def movement_polar(actions: Actions) -> Features:
     """
     mov = pd.DataFrame(index=actions.index)
     mov["mov_d"] = np.sqrt(actions.dx**2 + actions.dy**2)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        mov["mov_angle"] = np.arctan2(actions.dy, actions.dx)
-        mov.loc[actions.dy == 0, "mov_angle"] = 0  # fix float errors
+    # adding 0.0 turns -0.0 into 0.0, otherwise the angle can be -pi instead of pi
+    mov["mov_angle"] = np.arctan2(actions.dy + 0.0, actions.dx + 0.0)
     return mov
 
 
