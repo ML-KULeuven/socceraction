@@ -1,3 +1,5 @@
+import numpy as np
+import pandas as pd
 import socceraction.atomic.spadl as spadlcfg
 from pandas import testing as tm
 from pandera.typing import DataFrame
@@ -31,3 +33,18 @@ def test_same_index(atomic_spadl_actions: DataFrame[AtomicSPADLSchema]) -> None:
     for fn in xfns:
         features = fn(gamestates)
         tm.assert_index_equal(features.index, atomic_spadl_actions.index)
+
+
+def test_movement_polar() -> None:
+    """The angle should point in the direction of the movement."""
+    actions = pd.DataFrame(
+        {
+            "dx": [10.0, -10.0, -10.0, 0.0, 0.0, 5.0],
+            "dy": [0.0, 0.0, -0.0, 0.0, 3.0, 5.0],
+        }
+    )
+    features = fs.movement_polar([actions])
+    np.testing.assert_allclose(features["mov_d_a0"], [10, 10, 10, 0, 3, 5 * np.sqrt(2)])
+    np.testing.assert_allclose(
+        features["mov_angle_a0"], [0, np.pi, np.pi, 0, np.pi / 2, np.pi / 4]
+    )
